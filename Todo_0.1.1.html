@@ -1,0 +1,1715 @@
+<!doctype html>
+<html lang="zh-CN">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>AI智能Todo 应用</title>
+        <style>
+            * {
+                margin: 0;
+                padding: 0;
+                box-sizing: border-box;
+            }
+            body {
+                font-family: "Arial", sans-serif;
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                min-height: 100vh;
+                padding: 20px;
+            }
+            .container {
+                max-width: 1200px;
+                margin: 0 auto;
+                background: white;
+                border-radius: 10px;
+                box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+                overflow: hidden;
+                display: flex;
+                min-height: 800px;
+            }
+            .main-content {
+                flex: 1;
+                display: flex;
+                flex-direction: column;
+            }
+            .ai-sidebar {
+                width: 400px;
+                background: #f8f9fa;
+                border-left: 1px solid #eee;
+                display: none;
+                flex-direction: column;
+            }
+            .ai-sidebar.active {
+                display: flex;
+            }
+            .header {
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                color: white;
+                padding: 30px;
+                text-align: center;
+            }
+            .header h1 {
+                font-size: 2.5em;
+                margin-bottom: 10px;
+                text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+            }
+            .header p {
+                opacity: 0.9;
+            }
+            .input-section {
+                padding: 20px;
+                border-bottom: 1px solid #eee;
+                background: #f8f9fa;
+            }
+            .todo-form {
+                display: grid;
+                grid-template-columns: 1fr 150px 50px; /* 修改为包含圆形按钮的列 */
+                gap: 10px;
+                margin-bottom: 10px;
+            }
+            .todo-input {
+                padding: 12px;
+                border: 2px solid #e1e5e9;
+                border-radius: 8px;
+                font-size: 16px;
+                outline: none;
+                transition: border-color 0.3s;
+            }
+            .todo-input:focus {
+                border-color: #667eea;
+            }
+            .datetime-input {
+                padding: 12px;
+                border: 2px solid #e1e5e9;
+                border-radius: 8px;
+                font-size: 14px;
+                outline: none;
+            }
+            .add-btn {
+                background: #28a745;
+                color: white;
+                border: none;
+                padding: 12px 20px;
+                border-radius: 8px;
+                cursor: pointer;
+                font-size: 16px;
+                transition: background-color 0.3s;
+            }
+            .add-btn:hover {
+                background: #218838;
+            }
+            /* 圆形AI按钮样式 */
+            .ai-btn {
+                background: #17a2b8;
+                color: white;
+                border: none;
+                width: 50px; /* 宽高相等 */
+                height: 50px;
+                border-radius: 50%; /* 圆形 */
+                cursor: pointer;
+                font-size: 16px;
+                display: flex;
+                align-items: center;
+                justify-content: center; /* 居中图标 */
+                transition: background-color 0.3s;
+            }
+            .ai-btn:hover {
+                background: #138496;
+            }
+            .ai-btn.active {
+                background: #007bff;
+            }
+            .export-section {
+                display: flex;
+                gap: 10px;
+                padding: 15px 20px;
+                background: #f8f9fa;
+                border-bottom: 1px solid #eee;
+            }
+            .export-input {
+                flex: 1;
+                padding: 10px;
+                border: 1px solid #ddd;
+                border-radius: 5px;
+            }
+            .export-btn {
+                background: #17a2b8;
+                color: white;
+                border: none;
+                padding: 10px 15px;
+                border-radius: 5px;
+                cursor: pointer;
+            }
+            .export-btn:hover {
+                background: #138496;
+            }
+            .filters {
+                display: flex;
+                justify-content: center;
+                padding: 15px;
+                background: #f8f9fa;
+                border-bottom: 1px solid #eee;
+            }
+            .component {
+                display: flex;
+                justify-content: space-between;
+                padding: 15px;
+                background: #f8f9fa;
+                border-bottom: 1px solid #eee;
+            }
+            .filter-btn {
+                background: none;
+                border: none;
+                padding: 8px 16px;
+                margin: 0 5px;
+                cursor: pointer;
+                border-radius: 15px;
+                transition: all 0.3s;
+            }
+            .filter-btn.active {
+                background: #667eea;
+                color: white;
+            }
+            .filter-btn:hover:not(.active) {
+                background: #e9ecef;
+            }
+            .todo-list {
+                list-style: none;
+                max-height: 100%;
+                overflow-y: auto;
+                flex: 1;
+            }
+            .todo-item {
+                padding: 20px;
+                border-bottom: 1px solid #eee;
+                animation: slideIn 0.3s;
+                transition: background-color 0.3s;
+                position: relative;
+                overflow: hidden;
+                z-index: 1;
+            }
+            .todo-item:hover {
+                background-color: #f8f9fa;
+            }
+            .todo-item.completed .todo-text {
+                text-decoration: line-through;
+                color: #6c757d;
+            }
+            .todo-item.overdue {
+                border-left: 4px solid #dc3545;
+            }
+            /* 进度条背景样式 */
+            .progress-background {
+                position: absolute;
+                top: 0;
+                left: 0;
+                height: 100%;
+                z-index: -1;
+                transition: width 0.3s ease;
+            }
+            .progress-low {
+                background-color: #28a745; /* 绿色 */
+                opacity: 0.3;
+            }
+            .progress-high {
+                background-color: #dc3545; /* 红色 */
+                opacity: 0.3;
+            }
+            .progress-complete {
+                background-color: #6c757d; /* 灰色 */
+                opacity: 0.3;
+            }
+            .todo-header {
+                display: flex;
+                align-items: flex-start;
+                margin-bottom: 10px;
+            }
+            .todo-checkbox {
+                margin-right: 15px;
+                width: 18px;
+                height: 18px;
+                cursor: pointer;
+                flex-shrink: 0;
+            }
+            .todo-content {
+                flex: 1;
+            }
+            .todo-text {
+                font-size: 16px;
+                font-weight: bold;
+                margin-bottom: 5px;
+                word-break: break-word;
+            }
+            .todo-dates {
+                display: flex;
+                gap: 15px;
+                font-size: 12px;
+                color: #6c757d;
+                margin-bottom: 10px;
+            }
+            .todo-actions {
+                display: flex;
+                gap: 10px;
+                margin-top: 10px;
+            }
+            .action-btn {
+                background: none;
+                border: none;
+                cursor: pointer;
+                padding: 5px 10px;
+                border-radius: 5px;
+                transition: background-color 0.3s;
+                font-size: 12px;
+            }
+            .edit-btn {
+                color: #28a745;
+            }
+            .edit-btn:hover {
+                background-color: #d4edda;
+            }
+            .delete-btn {
+                color: #dc3545;
+            }
+            .delete-btn:hover {
+                background-color: #f8d7da;
+            }
+            .toggle-remarks-btn {
+                color: #17a2b8;
+            }
+            .toggle-remarks-btn:hover {
+                background-color: #d1ecf1;
+            }
+            .remarks-section {
+                margin-top: 15px;
+                padding: 15px;
+                background: #f8f9fa;
+                border-radius: 8px;
+                display: none;
+            }
+            .remarks-section.visible {
+                display: block;
+            }
+            .remarks-list {
+                list-style: none;
+                margin-bottom: 15px;
+            }
+            .remark-item {
+                padding: 10px;
+                background: white;
+                border-radius: 5px;
+                margin-bottom: 8px;
+                border-left: 3px solid #667eea;
+            }
+            .remark-header {
+                display: flex;
+                justify-content: space-between;
+                margin-bottom: 5px;
+                font-size: 12px;
+                color: #6c757d;
+            }
+            .remark-text {
+                font-size: 14px;
+                color: #333;
+            }
+            .add-remark-section {
+                display: flex;
+                gap: 10px;
+                margin-top: 10px;
+            }
+            .remark-input {
+                flex: 1;
+                padding: 8px;
+                border: 1px solid #ddd;
+                border-radius: 5px;
+                font-size: 14px;
+            }
+            .add-remark-btn {
+                background: #667eea;
+                color: white;
+                border: none;
+                padding: 8px 15px;
+                border-radius: 5px;
+                cursor: pointer;
+            }
+            .add-remark-btn:hover {
+                background: #5a6fd8;
+            }
+            .delete-remark-btn {
+                background: none;
+                border: none;
+                cursor: pointer;
+                color: #dc3545;
+                padding: 2px 5px;
+            }
+            .stats {
+                padding: 15px 20px;
+                background: #f8f9fa;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                font-size: 14px;
+                color: #6c757d;
+            }
+            .clear-btn {
+                background: #dc3545;
+                color: white;
+                border: none;
+                padding: 8px 16px;
+                border-radius: 15px;
+                cursor: pointer;
+                transition: background-color 0.3s;
+            }
+            .clear-btn:hover {
+                background: #c82333;
+            }
+            .empty-state {
+                text-align: center;
+                padding: 40px 20px;
+                color: #6c757d;
+            }
+            .empty-state img {
+                width: 100px;
+                opacity: 0.5;
+                margin-bottom: 15px;
+            }
+            /* AI侧边栏样式 */
+            .ai-header {
+                padding: 20px;
+                background: #17a2b8;
+                color: white;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+            }
+            .ai-title {
+                font-size: 18px;
+                font-weight: bold;
+            }
+            .ai-close {
+                background: none;
+                border: none;
+                color: white;
+                font-size: 20px;
+                cursor: pointer;
+            }
+            .ai-content {
+                flex: 1;
+                display: flex;
+                flex-direction: column;
+                padding: 20px;
+            }
+            .ai-response {
+                flex: 1;
+                background: white;
+                border: 1px solid #dee2e6;
+                border-radius: 5px;
+                padding: 15px;
+                margin-bottom: 15px;
+                overflow-y: auto;
+                min-height: 300px;
+            }
+            .ai-message {
+                margin-bottom: 10px;
+                padding: 10px;
+                border-radius: 5px;
+            }
+            .ai-message.user {
+                background: #e3f2fd;
+                margin-left: 20%;
+            }
+            .ai-message.ai {
+                background: #f8f9fa;
+                margin-right: 20%;
+            }
+            .ai-message pre {
+                background-color: #f4f4f4;
+                border: 1px solid #ddd;
+                border-radius: 4px;
+                padding: 10px;
+                overflow-x: auto;
+                margin: 10px 0;
+            }
+            .ai-message code {
+                background-color: #f4f4f4;
+                padding: 2px 4px;
+                border-radius: 3px;
+                font-family: "Courier New", monospace;
+            }
+            .ai-message ul,
+            .ai-message ol {
+                margin: 10px 0;
+                padding-left: 20px;
+            }
+            .ai-message li {
+                margin: 5px 0;
+            }
+            .ai-message a {
+                color: #17a2b8;
+                text-decoration: none;
+            }
+            .ai-message a:hover {
+                text-decoration: underline;
+            }
+            .ai-message h1,
+            .ai-message h2,
+            .ai-message h3,
+            .ai-message h4,
+            .ai-message h5,
+            .ai-message h6 {
+                margin: 10px 0 5px 0;
+            }
+            .ai-input-section {
+                display: flex;
+                gap: 10px;
+            }
+            .ai-input {
+                flex: 1;
+                padding: 10px;
+                border: 1px solid #dee2e6;
+                border-radius: 5px;
+            }
+            .ai-send-btn {
+                background: #17a2b8;
+                color: white;
+                border: none;
+                padding: 10px 15px;
+                border-radius: 5px;
+                cursor: pointer;
+            }
+            .ai-send-btn:hover {
+                background: #138496;
+            }
+            .ai-thinking {
+                color: #666;
+                font-style: italic;
+            }
+            .ai-error {
+                color: #dc3545;
+                font-size: 14px;
+            }
+            @keyframes slideIn {
+                from {
+                    opacity: 0;
+                    transform: translateY(-10px);
+                }
+                to {
+                    opacity: 1;
+                    transform: translateY(0);
+                }
+            }
+            @media (max-width: 1024px) {
+                .container {
+                    flex-direction: column;
+                }
+                .ai-sidebar {
+                    width: 100%;
+                    border-left: none;
+                    border-top: 1px solid #eee;
+                }
+            }
+            @media (max-width: 768px) {
+                .container {
+                    margin: 10px;
+                }
+                .header h1 {
+                    font-size: 2em;
+                }
+                .todo-form {
+                    grid-template-columns: 1fr auto; /* 在小屏幕上，输入框和按钮垂直排列 */
+                    grid-template-rows: auto auto; /* 两行 */
+                    gap: 5px;
+                }
+                .todo-input,
+                .datetime-input,
+                .add-btn {
+                    grid-column: span 1; /* 每个元素占一行 */
+                }
+                .ai-btn {
+                    grid-row: 1; /* AI按钮放在第一行 */
+                    grid-column: 2; /* 第二列 */
+                    align-self: start; /* 顶部对齐 */
+                    margin-top: 12px; /* 与输入框对齐 */
+                }
+                .export-section {
+                    flex-direction: column;
+                }
+                .todo-dates {
+                    flex-direction: column;
+                    gap: 3px;
+                }
+                .filters {
+                    flex-wrap: wrap;
+                }
+                .filter-btn {
+                    margin: 2px;
+                    font-size: 14px;
+                    padding: 6px 12px;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <div class="main-content">
+                <div class="header">
+                    <h1>🤖 AI智能Todo 应用</h1>
+                    <p>管理您的任务，获得AI智能建议</p>
+                </div>
+                <div class="input-section">
+                    <form class="todo-form" id="todoForm">
+                        <input
+                            type="text"
+                            class="todo-input"
+                            id="todoInput"
+                            placeholder="添加新任务..."
+                            maxlength="200"
+                        />
+                        <input
+                            type="datetime-local"
+                            class="datetime-input"
+                            id="dueDateInput"
+                        />
+                        <button type="submit" class="add-btn">添加任务</button>
+                    </form>
+                </div>
+
+                <div class="component">
+                    <div class="filters">
+                        <button class="filter-btn active" data-filter="all">
+                            全部
+                        </button>
+                        <button class="filter-btn" data-filter="active">
+                            未完成
+                        </button>
+                        <button class="filter-btn" data-filter="completed">
+                            已完成
+                        </button>
+                        <button class="filter-btn" data-filter="overdue">
+                            已过期
+                        </button>
+                    </div>
+                    <div class="export-section">
+                        <input
+                            type="date"
+                            class="export-input"
+                            id="startDate"
+                            placeholder="开始日期"
+                        />
+                        <input
+                            type="date"
+                            class="export-input"
+                            id="endDate"
+                            placeholder="结束日期"
+                        />
+                        <button class="export-btn" id="exportBtn">
+                            导出待办事项
+                        </button>
+                        <button class="export-btn" id="importBtn">
+                            导入待办事项
+                        </button>
+                        <!-- 新增导入按钮 -->
+                        <input
+                            type="file"
+                            id="importFile"
+                            accept=".csv"
+                            style="display: none"
+                        />
+                        <button type="button" class="ai-btn" id="aiBtn">
+                            🤖AI
+                        </button>
+                        <!-- 修复：改为圆形按钮 -->
+                    </div>
+                </div>
+                <ul class="todo-list" id="todoList">
+                    <!-- Todo 项目将在这里动态添加 -->
+                </ul>
+                <div class="stats">
+                    <span id="totalCount">总计: 0</span>
+                    <span id="completedCount">已完成: 0</span>
+                    <span id="overdueCount">已过期: 0</span>
+                    <button class="clear-btn" id="clearCompleted">
+                        清除已完成
+                    </button>
+                </div>
+            </div>
+            <div class="ai-sidebar" id="aiSidebar">
+                <div class="ai-header">
+                    <div class="ai-title">🤖 AI助手</div>
+                    <button class="ai-close" id="aiCloseBtn">×</button>
+                </div>
+                <div class="ai-content">
+                    <div class="ai-response" id="aiResponse">
+                        <div class="ai-message ai">
+                            <div>
+                                你好！我是您的AI助手，可以帮助您分析待办事项、提供效率建议和任务安排指导。
+                            </div>
+                            <div
+                                style="
+                                    margin-top: 10px;
+                                    font-size: 12px;
+                                    color: #666;
+                                "
+                            >
+                                您可以问我：
+                                <ul style="margin-top: 5px">
+                                    <li>如何安排任务优先级</li>
+                                    <li>提高工作效率的建议</li>
+                                    <li>分析我的任务完成情况</li>
+                                    <li>推荐最佳任务执行顺序</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="ai-input-section">
+                        <input
+                            type="text"
+                            class="ai-input"
+                            id="aiInput"
+                            placeholder="询问AI关于您的待办事项..."
+                        />
+                        <button class="ai-send-btn" id="aiSendBtn">发送</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <script>
+            // 添加简单的Markdown解析函数
+            function parseMarkdown(text) {
+                // 处理代码块
+                text = text.replace(
+                    /```([\s\S]*?)```/g,
+                    "<pre><code>$1</code></pre>",
+                );
+
+                // 处理行内代码
+                text = text.replace(/`([^`]+)`/g, "<code>$1</code>");
+
+                // 处理粗体
+                text = text.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
+
+                // 处理斜体
+                text = text.replace(/\*(.*?)\*/g, "<em>$1</em>");
+
+                // 处理链接
+                text = text.replace(
+                    /\[([^\]]+)\]\(([^)]+)\)/g,
+                    '<a href="$2" target="_blank">$1</a>',
+                );
+
+                // 处理无序列表
+                text = text.replace(/^\s*-\s+(.*)$/gm, "<li>$1</li>");
+                text = text.replace(/(<li>.*<\/li>)/gs, "<ul>$1</ul>");
+
+                // 处理有序列表
+                text = text.replace(/^\s*\d+\.\s+(.*)$/gm, "<li>$1</li>");
+                text = text.replace(/(<li>.*<\/li>)/gs, "<ol>$1</ol>");
+
+                // 处理标题 (从h1到h6)
+                text = text.replace(/^###### (.*$)/gm, "<h6>$1</h6>");
+                text = text.replace(/^##### (.*$)/gm, "<h5>$1</h5>");
+                text = text.replace(/^#### (.*$)/gm, "<h4>$1</h4>");
+                text = text.replace(/^### (.*$)/gm, "<h3>$1</h3>");
+                text = text.replace(/^## (.*$)/gm, "<h2>$1</h2>");
+                text = text.replace(/^# (.*$)/gm, "<h1>$1</h1>");
+
+                // 处理段落
+                text = text.replace(/^\s*(\w[^<>]*)\s*$/gm, "<p>$1</p>");
+
+                // 处理换行
+                text = text.replace(/\n/g, "<br>");
+
+                return text;
+            }
+
+            class AdvancedTodoApp {
+                constructor() {
+                    this.todos = [];
+                    this.currentFilter = "all";
+                    this.editingId = null;
+                    this.aiActive = false;
+                    this.dbName = "TodoDB";
+                    this.version = 1;
+                    this.initializeElements();
+                    this.bindEvents();
+                    this.setDefaultDateTime();
+                    this.initDB().then(() => {
+                        this.loadFromDB().then(() => {
+                            this.render();
+                        });
+                    });
+                }
+
+                // 初始化 IndexedDB
+                initDB() {
+                    return new Promise((resolve, reject) => {
+                        const request = indexedDB.open(
+                            this.dbName,
+                            this.version,
+                        );
+
+                        request.onerror = () => {
+                            console.error("数据库打开失败");
+                            reject(request.error);
+                        };
+
+                        request.onsuccess = () => {
+                            this.db = request.result;
+                            console.log("数据库打开成功");
+                            resolve();
+                        };
+
+                        request.onupgradeneeded = (event) => {
+                            const db = event.target.result;
+
+                            // 如果对象仓库不存在，则创建它
+                            if (!db.objectStoreNames.contains("todos")) {
+                                const objectStore = db.createObjectStore(
+                                    "todos",
+                                    { keyPath: "id" },
+                                );
+                                objectStore.createIndex(
+                                    "createdAt",
+                                    "createdAt",
+                                    { unique: false },
+                                );
+                                objectStore.createIndex(
+                                    "completed",
+                                    "completed",
+                                    { unique: false },
+                                );
+                                objectStore.createIndex("dueDate", "dueDate", {
+                                    unique: false,
+                                });
+                            }
+                        };
+                    });
+                }
+
+                // 从 IndexedDB 加载数据
+                loadFromDB() {
+                    return new Promise((resolve, reject) => {
+                        const transaction = this.db.transaction(
+                            ["todos"],
+                            "readonly",
+                        );
+                        const objectStore = transaction.objectStore("todos");
+                        const request = objectStore.getAll();
+
+                        request.onsuccess = () => {
+                            this.todos = request.result;
+                            console.log(
+                                "从数据库加载了",
+                                this.todos.length,
+                                "个任务",
+                            );
+                            resolve();
+                        };
+
+                        request.onerror = () => {
+                            console.error("加载数据失败");
+                            reject(request.error);
+                        };
+                    });
+                }
+
+                // 保存数据到 IndexedDB
+                saveToDB() {
+                    return new Promise((resolve, reject) => {
+                        const transaction = this.db.transaction(
+                            ["todos"],
+                            "readwrite",
+                        );
+                        const objectStore = transaction.objectStore("todos");
+
+                        // 清空现有数据
+                        const clearRequest = objectStore.clear();
+
+                        clearRequest.onsuccess = () => {
+                            // 添加所有任务
+                            let count = 0;
+                            if (this.todos.length === 0) {
+                                resolve();
+                                return;
+                            }
+
+                            this.todos.forEach((todo) => {
+                                const request = objectStore.add(todo);
+                                request.onsuccess = () => {
+                                    count++;
+                                    if (count === this.todos.length) {
+                                        console.log("数据保存到数据库成功");
+                                        resolve();
+                                    }
+                                };
+                                request.onerror = () => {
+                                    console.error("保存任务失败:", todo.id);
+                                    reject(request.error);
+                                };
+                            });
+                        };
+
+                        clearRequest.onerror = () => {
+                            console.error("清空数据库失败");
+                            reject(clearRequest.error);
+                        };
+                    });
+                }
+
+                initializeElements() {
+                    this.todoForm = document.getElementById("todoForm");
+                    this.todoInput = document.getElementById("todoInput");
+                    this.dueDateInput = document.getElementById("dueDateInput");
+                    this.todoList = document.getElementById("todoList");
+                    this.filterBtns = document.querySelectorAll(".filter-btn");
+                    this.totalCount = document.getElementById("totalCount");
+                    this.completedCount =
+                        document.getElementById("completedCount");
+                    this.overdueCount = document.getElementById("overdueCount");
+                    this.clearCompletedBtn =
+                        document.getElementById("clearCompleted");
+                    // 导入导出相关元素
+                    this.startDateInput = document.getElementById("startDate");
+                    this.endDateInput = document.getElementById("endDate");
+                    this.exportBtn = document.getElementById("exportBtn");
+                    this.importBtn = document.getElementById("importBtn"); // 新增导入按钮
+                    this.importFile = document.getElementById("importFile"); // 新增文件输入
+                    // AI相关元素
+                    this.aiBtn = document.getElementById("aiBtn");
+                    this.aiSidebar = document.getElementById("aiSidebar");
+                    this.aiCloseBtn = document.getElementById("aiCloseBtn");
+                    this.aiInput = document.getElementById("aiInput");
+                    this.aiSendBtn = document.getElementById("aiSendBtn");
+                    this.aiResponse = document.getElementById("aiResponse");
+                }
+                bindEvents() {
+                    // 添加新任务
+                    this.todoForm.addEventListener("submit", (e) => {
+                        e.preventDefault();
+                        this.addTodo();
+                    });
+                    // 过滤按钮
+                    this.filterBtns.forEach((btn) => {
+                        btn.addEventListener("click", (e) => {
+                            this.setFilter(e.target.dataset.filter);
+                        });
+                    });
+                    // 清除已完成任务
+                    this.clearCompletedBtn.addEventListener("click", () => {
+                        this.clearCompleted();
+                    });
+                    // 导出功能
+                    this.exportBtn.addEventListener("click", () => {
+                        this.exportTodos();
+                    });
+                    // 导入功能 - 新增
+                    this.importBtn.addEventListener("click", () => {
+                        this.importFile.click();
+                    });
+                    // 文件选择事件
+                    this.importFile.addEventListener("change", (e) => {
+                        const file = e.target.files[0];
+                        if (file) {
+                            this.importTodos(file);
+                        }
+                    });
+                    // AI助手按钮
+                    this.aiBtn.addEventListener("click", (e) => {
+                        e.preventDefault();
+                        this.toggleAI();
+                    });
+                    // AI关闭按钮
+                    this.aiCloseBtn.addEventListener("click", () => {
+                        this.closeAI();
+                    });
+                    // AI发送消息
+                    this.aiSendBtn.addEventListener("click", () => {
+                        this.sendToAI();
+                    });
+                    // AI输入框回车事件
+                    this.aiInput.addEventListener("keypress", (e) => {
+                        if (e.key === "Enter") {
+                            this.sendToAI();
+                        }
+                    });
+                    // 输入框回车事件
+                    this.todoInput.addEventListener("keypress", (e) => {
+                        if (e.key === "Enter") {
+                            this.addTodo();
+                        }
+                    });
+                }
+                setDefaultDateTime() {
+                    const now = new Date();
+                    const year = now.getFullYear();
+                    const month = String(now.getMonth() + 1).padStart(2, "0");
+                    const day = String(now.getDate()).padStart(2, "0");
+                    const hours = String(now.getHours()).padStart(2, "0");
+                    const minutes = String(now.getMinutes()).padStart(2, "0");
+                    this.dueDateInput.value = `${year}-${month}-${day}T${hours}:${minutes}`;
+                }
+                toggleAI() {
+                    this.aiActive = !this.aiActive;
+                    this.aiSidebar.classList.toggle("active", this.aiActive);
+                    this.aiBtn.classList.toggle("active", this.aiActive);
+                }
+                closeAI() {
+                    this.aiActive = false;
+                    this.aiSidebar.classList.remove("active");
+                    this.aiBtn.classList.remove("active");
+                }
+                async sendToAI() {
+                    const question = this.aiInput.value.trim();
+                    if (!question) return;
+                    // 添加用户消息到对话
+                    this.addAIMessage(question, "user");
+                    this.aiInput.value = "";
+                    try {
+                        // 构建AI提示词，包含用户的所有待办事项信息
+                        const aiPrompt = this.buildAIPrompt(question);
+                        // 调用本地Ollama API
+                        const response = await this.callOllamaAPI(aiPrompt);
+                        // 添加AI回复到对话
+                        this.addAIMessage(response, "ai");
+                    } catch (error) {
+                        console.error("AI调用错误:", error);
+                        this.addAIMessage(
+                            `AI助手暂时无法回答：${error.message}。请确保Ollama服务正在运行。`,
+                            "ai",
+                        );
+                    }
+                }
+                addAIMessage(content, sender) {
+                    const messageDiv = document.createElement("div");
+                    messageDiv.className = `ai-message ${sender}`;
+                    // 使用Markdown解析函数处理内容
+                    messageDiv.innerHTML = parseMarkdown(content);
+                    this.aiResponse.appendChild(messageDiv);
+                    // 滚动到底部
+                    this.aiResponse.scrollTop = this.aiResponse.scrollHeight;
+                }
+                buildAIPrompt(question) {
+                    // 修复问题2: 构建包含待办事项和备注信息的提示词
+                    const allTodos = this.todos.map((todo) => {
+                        // 格式化备注信息
+                        const formattedRemarks = todo.remarks
+                            .map(
+                                (r) =>
+                                    `[${this.formatDate(r.createdAt)}] ${r.text}`,
+                            )
+                            .join("; ");
+                        return {
+                            text: todo.text,
+                            completed: todo.completed,
+                            createdAt: this.formatDate(todo.createdAt),
+                            dueDate: todo.dueDate
+                                ? this.formatDate(todo.dueDate)
+                                : null,
+                            isRecurring: todo.isRecurring || false, // 添加重复性标记
+                            remarks: formattedRemarks, // 修复：传递格式化的备注字符串
+                        };
+                    });
+                    const prompt = `
+                你是一个智能待办事项助手。请根据用户提供的待办事项数据回答问题或给出建议。
+                用户的待办事项数据：
+                ${JSON.stringify(allTodos, null, 2)}
+                用户的问题：${question}
+                请提供有帮助的建议或回答，如果涉及到具体任务，可以引用相关任务的信息和备注。
+                如果用户询问如何安排任务，可以根据任务的紧急程度和重要性给出建议。
+                如果用户询问效率提升，可以根据任务的完成情况和备注信息给出建议。
+                请用中文回答，保持回答简洁明了，格式化输出。
+                `;
+                    return prompt;
+                }
+                async callOllamaAPI(prompt) {
+                    try {
+                        // 调用Ollama API
+                        const response = await fetch(
+                            "http://localhost:11434/api/generate",
+                            {
+                                method: "POST",
+                                headers: {
+                                    "Content-Type": "application/json",
+                                },
+                                body: JSON.stringify({
+                                    model: "qwen3",
+                                    prompt: prompt,
+                                    stream: false,
+                                    options: {
+                                        temperature: 0.7,
+                                        num_predict: 500,
+                                    },
+                                }),
+                            },
+                        );
+                        if (!response.ok) {
+                            throw new Error(
+                                `API请求失败: ${response.status} ${response.statusText}`,
+                            );
+                        }
+                        const data = await response.json();
+
+                        let result =
+                            data.response || "AI助手暂时无法回答，请稍后再试。";
+
+                        // 移除 <think>...</think> 及其内容（支持跨行）
+                        result = result.replace(
+                            /<think>[\s\S]*?<\/think>/g,
+                            "",
+                        );
+                        console.log("AI助手的回答:", result);
+                        return result;
+                    } catch (error) {
+                        console.error("Ollama API调用失败:", error);
+                        throw error; // 重新抛出错误，让调用者处理
+                    }
+                }
+                addTodo() {
+                    const text = this.todoInput.value.trim();
+                    if (!text) {
+                        alert("请输入任务内容！");
+                        return;
+                    }
+                    const dueDate = this.dueDateInput.value;
+
+                    // 添加 isRecurring 标记，这里假设用户通过其他方式（如复选框）选择
+                    // 简单起见，如果未设置截止日期，则认为是重复性任务
+                    const isRecurring = !dueDate; // 根据需求调整逻辑
+
+                    const newTodo = {
+                        id: Date.now(),
+                        text: text,
+                        completed: false,
+                        createdAt: new Date().toISOString(),
+                        dueDate: dueDate || null, // 保存截止日期
+                        isRecurring: isRecurring, // 添加重复性标记
+                        remarks: [],
+                    };
+                    this.todos.unshift(newTodo);
+                    this.saveToDB();
+                    this.render();
+                    this.todoInput.value = "";
+                    this.dueDateInput.value = ""; // 清空日期输入
+                    this.setDefaultDateTime(); // 重置为当前时间
+                    this.todoInput.focus();
+                }
+                toggleTodo(id) {
+                    const todo = this.todos.find((t) => t.id === id);
+                    if (todo) {
+                        todo.completed = !todo.completed;
+                        this.saveToDB();
+                        this.render();
+                    }
+                }
+                editTodo(id, newText, newDueDate) {
+                    const todo = this.todos.find((t) => t.id === id);
+                    if (todo && newText.trim()) {
+                        todo.text = newText.trim();
+                        todo.dueDate = newDueDate || null;
+                        // 更新重复性标记
+                        todo.isRecurring = !newDueDate;
+                        this.saveToDB();
+                        this.render();
+                    }
+                    this.editingId = null;
+                }
+                deleteTodo(id) {
+                    if (confirm("确定要删除这个任务吗？")) {
+                        this.todos = this.todos.filter((t) => t.id !== id);
+                        this.saveToDB();
+                        this.render();
+                    }
+                }
+                addRemark(todoId, remarkText) {
+                    const todo = this.todos.find((t) => t.id === todoId);
+                    if (todo && remarkText.trim()) {
+                        const newRemark = {
+                            id: Date.now(),
+                            text: remarkText.trim(),
+                            createdAt: new Date().toISOString(),
+                        };
+                        todo.remarks.unshift(newRemark);
+                        this.saveToDB();
+                        this.render();
+                    }
+                }
+                deleteRemark(todoId, remarkId) {
+                    const todo = this.todos.find((t) => t.id === todoId);
+                    if (todo) {
+                        todo.remarks = todo.remarks.filter(
+                            (r) => r.id !== remarkId,
+                        );
+                        this.saveToDB();
+                        this.render();
+                    }
+                }
+                setFilter(filter) {
+                    this.currentFilter = filter;
+                    this.filterBtns.forEach((btn) => {
+                        btn.classList.toggle(
+                            "active",
+                            btn.dataset.filter === filter,
+                        );
+                    });
+                    this.render();
+                }
+                clearCompleted() {
+                    if (confirm("确定要清除所有已完成的任务吗？")) {
+                        this.todos = this.todos.filter((t) => !t.completed);
+                        this.saveToDB();
+                        this.render();
+                    }
+                }
+                exportTodos() {
+                    const startDate = this.startDateInput.value;
+                    const endDate = this.endDateInput.value;
+                    if (!startDate || !endDate) {
+                        alert("请选择开始日期和结束日期！");
+                        return;
+                    }
+                    if (new Date(startDate) > new Date(endDate)) {
+                        alert("开始日期不能晚于结束日期！");
+                        return;
+                    }
+                    const filteredTodos = this.todos.filter((todo) => {
+                        const createdAt = new Date(todo.createdAt);
+                        const start = new Date(startDate);
+                        const end = new Date(endDate);
+                        return createdAt >= start && createdAt <= end;
+                    });
+                    if (filteredTodos.length === 0) {
+                        alert("指定时间段内没有找到任务！");
+                        return;
+                    }
+                    // 导出时包含备注
+                    let csvContent =
+                        "任务内容,创建时间,截止时间,状态,是否重复,备注\n";
+                    filteredTodos.forEach((todo) => {
+                        const status = todo.completed ? "已完成" : "未完成";
+                        const isRecurring = todo.isRecurring ? "是" : "否";
+                        // 将备注合并为一个单元格，用分号分隔
+                        const remarksText = todo.remarks
+                            .map(
+                                (r) =>
+                                    `[${this.formatDate(r.createdAt)}] ${r.text}`,
+                            )
+                            .join("; ");
+
+                        const text = todo.text.replace(/"/g, '""');
+                        const createdAt = this.formatDate(todo.createdAt);
+                        const dueDate = todo.dueDate
+                            ? this.formatDate(todo.dueDate)
+                            : "";
+
+                        csvContent += `"${text}","${createdAt}","${dueDate}","${status}","${isRecurring}","${remarksText}"\n`;
+                    });
+                    const blob = new Blob(["\ufeff" + csvContent], {
+                        type: "text/csv;charset=utf-8;",
+                    });
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement("a");
+                    link.setAttribute("href", url);
+                    link.setAttribute(
+                        "download",
+                        `待办事项_${startDate}_to_${endDate}.csv`,
+                    );
+                    link.style.visibility = "hidden";
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    alert(`已导出 ${filteredTodos.length} 条任务到CSV文件！`);
+                }
+                // 新增导入功能
+                importTodos(file) {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        try {
+                            const csv = e.target.result;
+                            const lines = csv.split(/\r?\n/);
+                            if (lines.length < 2) {
+                                alert("CSV文件格式不正确或为空！");
+                                return;
+                            }
+
+                            // 验证表头
+                            const header = lines[0];
+                            if (
+                                !header.startsWith(
+                                    "任务内容,创建时间,截止时间,状态,是否重复,备注",
+                                )
+                            ) {
+                                alert(
+                                    "CSV文件格式不正确，请使用本应用导出的文件！",
+                                );
+                                return;
+                            }
+
+                            // 解析数据
+                            const importedTodos = [];
+                            for (let i = 1; i < lines.length; i++) {
+                                const line = lines[i].trim();
+                                if (!line) continue; // 跳过空行
+
+                                // 处理包含引号的CSV行
+                                const values = this.parseCSVLine(line);
+                                if (values.length < 6) {
+                                    console.warn("跳过格式不正确的行:", line);
+                                    continue;
+                                }
+
+                                const [
+                                    text,
+                                    createdAt,
+                                    dueDate,
+                                    status,
+                                    isRecurring,
+                                    remarksText,
+                                ] = values;
+
+                                // 解析备注
+                                const remarks = [];
+                                if (remarksText) {
+                                    // 按分号分隔备注，然后解析每个备注的时间和内容
+                                    const remarkEntries =
+                                        remarksText.split("; ");
+                                    remarkEntries.forEach((remarkEntry) => {
+                                        if (remarkEntry) {
+                                            // 提取时间戳和备注内容
+                                            const match =
+                                                remarkEntry.match(
+                                                    /\[([^\]]+)\]\s*(.+)/,
+                                                );
+                                            if (match) {
+                                                const remarkTime = match[1];
+                                                const remarkContent = match[2];
+                                                remarks.push({
+                                                    id:
+                                                        Date.now() +
+                                                        Math.random(), // 生成唯一ID
+                                                    text: remarkContent,
+                                                    createdAt: new Date(
+                                                        remarkTime,
+                                                    ).toISOString(),
+                                                });
+                                            }
+                                        }
+                                    });
+                                }
+
+                                // 创建新任务对象
+                                const newTodo = {
+                                    id: Date.now() + Math.random(), // 生成唯一ID
+                                    text: text,
+                                    completed: status === "已完成",
+                                    createdAt: new Date(
+                                        createdAt,
+                                    ).toISOString(),
+                                    dueDate: dueDate
+                                        ? new Date(dueDate).toISOString()
+                                        : null,
+                                    isRecurring: isRecurring === "是",
+                                    remarks: remarks,
+                                };
+
+                                importedTodos.push(newTodo);
+                            }
+
+                            // 合并数据：避免重复ID，将导入的任务添加到现有任务列表
+                            const existingIds = new Set(
+                                this.todos.map((todo) => todo.id),
+                            );
+                            const uniqueImportedTodos = importedTodos.filter(
+                                (importedTodo) =>
+                                    !existingIds.has(importedTodo.id),
+                            );
+
+                            if (uniqueImportedTodos.length > 0) {
+                                // 将导入的任务添加到现有任务前面
+                                this.todos = [
+                                    ...uniqueImportedTodos,
+                                    ...this.todos,
+                                ];
+                                this.saveToDB()
+                                    .then(() => {
+                                        this.render();
+                                        alert(
+                                            `成功导入 ${uniqueImportedTodos.length} 条任务！`,
+                                        );
+                                    })
+                                    .catch((error) => {
+                                        console.error(
+                                            "保存导入的数据失败:",
+                                            error,
+                                        );
+                                        alert("导入数据保存失败，请重试！");
+                                    });
+                            } else {
+                                alert(
+                                    "没有新任务需要导入（可能已存在相同ID的任务）",
+                                );
+                            }
+                        } catch (error) {
+                            console.error("导入CSV文件时发生错误:", error);
+                            alert(
+                                "导入CSV文件时发生错误，请检查文件格式是否正确！",
+                            );
+                        }
+                    };
+                    reader.onerror = () => {
+                        alert("读取文件失败！");
+                    };
+                    reader.readAsText(file);
+                }
+
+                // 辅助函数：解析CSV行（处理包含逗号的字段）
+                parseCSVLine(line) {
+                    const result = [];
+                    let current = "";
+                    let inQuotes = false;
+
+                    for (let i = 0; i < line.length; i++) {
+                        const char = line[i];
+
+                        if (char === '"') {
+                            if (
+                                inQuotes &&
+                                i + 1 < line.length &&
+                                line[i + 1] === '"'
+                            ) {
+                                // 处理双引号转义
+                                current += '"';
+                                i++; // 跳过下一个引号
+                            } else {
+                                // 切换引号状态
+                                inQuotes = !inQuotes;
+                            }
+                        } else if (char === "," && !inQuotes) {
+                            // 在引号外遇到逗号，分割字段
+                            result.push(current.trim());
+                            current = "";
+                        } else {
+                            current += char;
+                        }
+                    }
+
+                    // 添加最后一个字段
+                    result.push(current.trim());
+                    return result;
+                }
+
+                getFilteredTodos() {
+                    switch (this.currentFilter) {
+                        case "active":
+                            return this.todos.filter((todo) => !todo.completed);
+                        case "completed":
+                            return this.todos.filter((todo) => todo.completed);
+                        case "overdue":
+                            return this.todos.filter(
+                                (todo) =>
+                                    !todo.completed &&
+                                    todo.dueDate &&
+                                    new Date(todo.dueDate) < new Date(),
+                            );
+                        default:
+                            return this.todos;
+                    }
+                }
+                formatDate(dateString) {
+                    if (!dateString) return "无截止时间";
+                    const date = new Date(dateString);
+                    return date.toLocaleString("zh-CN", {
+                        year: "numeric",
+                        month: "2-digit",
+                        day: "2-digit",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                    });
+                }
+                formatTimeAgo(dateString) {
+                    const date = new Date(dateString);
+                    const now = new Date();
+                    const diffMs = now - date;
+                    const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+                    const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
+                    const diffMinutes = Math.floor(diffMs / (1000 * 60));
+                    if (diffMinutes < 1) return "刚刚";
+                    if (diffMinutes < 60) return `${diffMinutes}分钟前`;
+                    if (diffHours < 24) return `${diffHours}小时前`;
+                    return `${diffDays}天前`;
+                }
+                render() {
+                    const filteredTodos = this.getFilteredTodos();
+                    if (filteredTodos.length === 0) {
+                        this.todoList.innerHTML = `
+                        <div class="empty-state">
+                            <div>🎯</div>
+                            <h3>没有任务</h3>
+                            <p>${
+                                this.currentFilter === "completed"
+                                    ? "还没有完成的任务"
+                                    : this.currentFilter === "active"
+                                      ? "所有任务都已完成！"
+                                      : this.currentFilter === "overdue"
+                                        ? "没有过期的任务"
+                                        : "添加一些任务开始吧"
+                            }</p>
+                        </div>
+                    `;
+                    } else {
+                        this.todoList.innerHTML = filteredTodos
+                            .map((todo) => {
+                                const isOverdue =
+                                    todo.dueDate &&
+                                    !todo.completed &&
+                                    new Date(todo.dueDate) < new Date();
+                                const overdueClass = isOverdue
+                                    ? " overdue"
+                                    : "";
+                                // 显示重复性标记
+                                const recurringLabel = todo.isRecurring
+                                    ? " [循环]"
+                                    : "";
+
+                                // 计算基于时间的进度百分比
+                                let progressPercent = 0;
+                                let progressClass = "";
+
+                                if (todo.completed) {
+                                    progressPercent = 100;
+                                    progressClass = "progress-complete";
+                                } else if (isOverdue) {
+                                    progressPercent = 100;
+                                    progressClass = "progress-high";
+                                } else if (todo.dueDate) {
+                                    // 基于时间计算进度
+                                    const createdTime = new Date(
+                                        todo.createdAt,
+                                    ).getTime();
+                                    const dueTime = new Date(
+                                        todo.dueDate,
+                                    ).getTime();
+                                    const currentTime = new Date().getTime();
+
+                                    // 计算总时间跨度和已用时间
+                                    const totalTime = dueTime - createdTime;
+                                    const elapsedTime =
+                                        currentTime - createdTime;
+
+                                    // 计算进度百分比
+                                    if (totalTime > 0) {
+                                        progressPercent = Math.min(
+                                            Math.max(
+                                                Math.round(
+                                                    (elapsedTime / totalTime) *
+                                                        100,
+                                                ),
+                                                0,
+                                            ),
+                                            100,
+                                        );
+                                    }
+
+                                    progressClass = "progress-low";
+                                } else {
+                                    // 对于没有截止日期的任务，使用存储的进度值
+                                    progressPercent = todo.progress || 0;
+                                    progressClass = "progress-low";
+                                }
+
+                                return `
+                            <li class="todo-item ${todo.completed ? "completed" : ""}${overdueClass}" data-id="${todo.id}">
+                                <div class="progress-background ${progressClass}" style="width: ${progressPercent}%"></div>
+                                <div class="todo-header">
+                                    <input type="checkbox" class="todo-checkbox" ${todo.completed ? "checked" : ""}>
+                                    <div class="todo-content">
+                                        <div class="todo-text">${this.escapeHtml(todo.text)}${recurringLabel}</div>
+                                        <div class="todo-dates">
+                                            <span>创建: ${this.formatDate(todo.createdAt)}</span>
+                                            ${todo.dueDate ? `<span>截止: ${this.formatDate(todo.dueDate)}</span>` : "<span>类型: 循环任务</span>"}
+                                            <span>进度: ${progressPercent}%</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="todo-actions">
+                                    <button class="action-btn edit-btn" title="编辑">✏️ 编辑</button>
+                                    <button class="action-btn delete-btn" title="删除">🗑️ 删除</button>
+                                    <button class="action-btn toggle-remarks-btn" title="备注">💬 备注 (${todo.remarks.length})</button>
+                                </div>
+                                <div class="remarks-section" id="remarks-${todo.id}">
+                                    <ul class="remarks-list">
+                                        ${todo.remarks
+                                            .map(
+                                                (remark) => `
+                                            <li class="remark-item">
+                                                <div class="remark-header">
+                                                    <span>${this.formatDate(remark.createdAt)}</span>
+                                                    <button class="delete-remark-btn" data-remark-id="${remark.id}" title="删除备注">🗑️</button>
+                                                </div>
+                                                <div class="remark-text">${this.escapeHtml(remark.text)}</div>
+                                            </li>
+                                        `,
+                                            )
+                                            .join("")}
+                                    </ul>
+                                    <div class="add-remark-section">
+                                        <input type="text" class="remark-input" placeholder="添加备注..." maxlength="500">
+                                        <button class="add-remark-btn" data-todo-id="${todo.id}">添加</button>
+                                    </div>
+                                </div>
+                            </li>
+                        `;
+                            })
+                            .join("");
+                        this.bindTodoEvents();
+                    }
+                    this.updateStats();
+                }
+                bindTodoEvents() {
+                    this.todoList
+                        .querySelectorAll(".todo-checkbox")
+                        .forEach((checkbox) => {
+                            checkbox.addEventListener("change", (e) => {
+                                const todoItem = e.target.closest(".todo-item");
+                                const id = parseInt(todoItem.dataset.id);
+                                this.toggleTodo(id);
+                            });
+                        });
+                    this.todoList
+                        .querySelectorAll(".edit-btn")
+                        .forEach((btn) => {
+                            btn.addEventListener("click", (e) => {
+                                const todoItem = e.target.closest(".todo-item");
+                                const id = parseInt(todoItem.dataset.id);
+                                this.startEdit(id);
+                            });
+                        });
+                    this.todoList
+                        .querySelectorAll(".delete-btn")
+                        .forEach((btn) => {
+                            btn.addEventListener("click", (e) => {
+                                const todoItem = e.target.closest(".todo-item");
+                                const id = parseInt(todoItem.dataset.id);
+                                this.deleteTodo(id);
+                            });
+                        });
+                    this.todoList
+                        .querySelectorAll(".toggle-remarks-btn")
+                        .forEach((btn) => {
+                            btn.addEventListener("click", (e) => {
+                                const todoItem = e.target.closest(".todo-item");
+                                const id = parseInt(todoItem.dataset.id);
+                                const remarksSection = document.getElementById(
+                                    `remarks-${id}`,
+                                );
+                                remarksSection.classList.toggle("visible");
+                            });
+                        });
+                    this.todoList
+                        .querySelectorAll(".add-remark-btn")
+                        .forEach((btn) => {
+                            btn.addEventListener("click", (e) => {
+                                const todoId = parseInt(
+                                    e.target.dataset.todoId,
+                                );
+                                const remarkInput =
+                                    e.target.previousElementSibling;
+                                const remarkText = remarkInput.value.trim();
+                                if (remarkText) {
+                                    this.addRemark(todoId, remarkText);
+                                    remarkInput.value = "";
+                                }
+                            });
+                        });
+                    this.todoList
+                        .querySelectorAll(".remark-input")
+                        .forEach((input) => {
+                            input.addEventListener("keypress", (e) => {
+                                if (e.key === "Enter") {
+                                    e.target.nextElementSibling.click();
+                                }
+                            });
+                        });
+                    this.todoList
+                        .querySelectorAll(".delete-remark-btn")
+                        .forEach((btn) => {
+                            btn.addEventListener("click", (e) => {
+                                const todoItem = e.target.closest(".todo-item");
+                                const todoId = parseInt(todoItem.dataset.id);
+                                const remarkId = parseInt(
+                                    e.target.dataset.remarkId,
+                                );
+                                if (confirm("确定要删除这条备注吗？")) {
+                                    this.deleteRemark(todoId, remarkId);
+                                }
+                            });
+                        });
+                }
+                startEdit(id) {
+                    const todo = this.todos.find((t) => t.id === id);
+                    if (!todo) return;
+                    const todoItem = document.querySelector(
+                        `[data-id="${id}"]`,
+                    );
+                    const todoContent = todoItem.querySelector(".todo-content");
+                    const originalText = todo.text;
+                    const originalDueDate = todo.dueDate
+                        ? new Date(todo.dueDate).toISOString().slice(0, 16)
+                        : "";
+                    // 编辑时显示重复性标记
+                    const isRecurringLabel = todo.isRecurring ? " (循环)" : "";
+
+                    const editForm = document.createElement("div");
+                    editForm.className = "todo-content";
+                    editForm.innerHTML = `
+                    <input type="text" class="todo-input edit-text-input" value="${this.escapeHtml(originalText)}${isRecurringLabel}" style="margin-bottom: 10px; width: 100%;">
+                    <input type="datetime-local" class="datetime-input edit-date-input" value="${originalDueDate}" style="margin-bottom: 10px; width: 100%;">
+                    <div>
+                        <button class="action-btn edit-save-btn" style="background: #28a745; color: white;">保存</button>
+                        <button class="action-btn edit-cancel-btn" style="background: #6c757d; color: white;">取消</button>
+                    </div>
+                `;
+                    todoContent.parentElement.replaceWith(editForm);
+                    editForm
+                        .querySelector(".edit-save-btn")
+                        .addEventListener("click", () => {
+                            const newText = editForm
+                                .querySelector(".edit-text-input")
+                                .value.replace(" (循环)", "")
+                                .trim(); // 移除可能的标签
+                            const newDueDate =
+                                editForm.querySelector(
+                                    ".edit-date-input",
+                                ).value;
+                            this.editTodo(id, newText, newDueDate);
+                        });
+                    editForm
+                        .querySelector(".edit-cancel-btn")
+                        .addEventListener("click", () => {
+                            this.render();
+                        });
+                }
+                updateStats() {
+                    const total = this.todos.length;
+                    const completed = this.todos.filter(
+                        (t) => t.completed,
+                    ).length;
+                    const overdue = this.todos.filter(
+                        (t) =>
+                            !t.completed &&
+                            t.dueDate &&
+                            new Date(t.dueDate) < new Date(),
+                    ).length;
+                    this.totalCount.textContent = `总计: ${total}`;
+                    this.completedCount.textContent = `已完成: ${completed}`;
+                    this.overdueCount.textContent = `已过期: ${overdue}`;
+                }
+                escapeHtml(text) {
+                    const div = document.createElement("div");
+                    div.textContent = text;
+                    return div.innerHTML;
+                }
+            }
+            document.addEventListener("DOMContentLoaded", () => {
+                new AdvancedTodoApp();
+            });
+        </script>
+    </body>
+</html>
